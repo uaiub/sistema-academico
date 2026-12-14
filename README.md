@@ -78,3 +78,21 @@ Más detalle en [`docs/`](docs/).
 
 ## Licencia
 Uso académico.
+
+## Caso del emprendimiento
+
+### 1.1 Propuesta de valor y alcance
+* **Contexto:** El Instituto Local es una institución local con aproximadamente 300 estudiantes y 25 docentes. La gestión académica se realiza en hojas de cálculo y cuadernos físicos.
+* **Problemática:** Las notas se registran de forma duplicada, los promedios se calculan a mano con errores frecuentes, no hay un listado único de matriculados y emitir un boletín toma varios días.
+* **Alcance del puesto de trabajo digital:** Sistema web para registrar estudiantes y cursos, matricular, ingresar notas (3 evaluaciones), calcular promedio y estado (Aprobado / Desaprobado / En curso) y emitir boletines y actas imprimibles. Acceso por roles: administrador y docente.
+* **Propuesta de solución:** Aplicación web contenerizada con Docker, versionada en GitHub y validada automáticamente con un pipeline de CI en cada cambio, lo que permite desplegarla en cualquier equipo en minutos.
+* **Requisitos técnicos:** Python 3.12, Flask, SQLite con volumen persistente, Docker Compose, navegador moderno. 1 CPU y 512 MB de RAM son suficientes.
+* **Disponibilidad:** Horario de atención 7:00–22:00; objetivo de disponibilidad 99 %. Monitoreo mediante el endpoint /health y el healthcheck de Docker; reinicio automático (restart: unless-stopped).
+* **Políticas básicas de operación:** Respaldo semanal del volumen de datos, contraseñas fuera del repositorio, cambios solo por Pull Request, versiones etiquetadas (vX.Y.Z) y rollback a la versión anterior si falla la verificación.
+
+### 1.2 Definición de entornos
+| Entorno | Propósito | Cómo se levanta | APP_ENV | Datos |
+| :--- | :--- | :--- | :--- | :--- |
+| Desarrollo | Programar y probar localmente | `flask --app wsgi run --debug` | `development` | SQLite local con datos demo |
+| Pruebas | Validar cada cambio | `pytest` / job del CI | `testing` | Base temporal por prueba |
+| Producción | Uso real del instituto | `docker compose up -d --build` | `production` | Volumen Docker `academico_data` |
