@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Cursos{% endblock %}
+{% block heading %}<h1>Cursos y notas</h1><small>{{ courses|length }} curso(s) en el periodo</small>{% endblock %}
+{% block content %}
+{% if g.user['role'] == 'admin' %}
+<div class="toolbar reveal"><span class="muted">Selecciona un curso para ver el acta y registrar notas.</span>
+  <button class="btn btn-primary" data-open="dlg-course-new">{{ icon('plus', 18) }} Nuevo curso</button></div>
+{% else %}
+<div class="toolbar reveal"><span class="muted">Selecciona un curso para registrar las notas de tus estudiantes.</span></div>
+{% endif %}
+<div class="course-grid">
+  {% for c in courses %}
+  <article class="course-card reveal" style="--d:{{ loop.index0 * 60 }}ms">
+    <div class="course-top c{{ (loop.index0 % 6) + 1 }}">
+      <span class="course-code">{{ c['code'] }}</span>
+      <span class="course-ico">{{ icon('book', 28) }}</span>
+    </div>
+    <div class="course-body">
+      <h3><a href="{{ url_for('main.course_detail', cid=c['id']) }}">{{ c['name'] }}</a></h3>
+      <p class="muted">{{ icon('user', 14) }} {{ c['teacher'] }}</p>
+      <div class="course-meta"><span class="pill">{{ c['credits'] }} créditos</span><span class="pill">{{ c['period'] }}</span><span class="pill">{{ c['n_students'] }} alumnos</span></div>
+    </div>
+    <div class="course-foot">
+      <a class="btn btn-soft" href="{{ url_for('main.course_detail', cid=c['id']) }}">Abrir acta</a>
+      {% if g.user['role'] == 'admin' %}
+      <span>
+        <button class="icon-btn" title="Editar" data-open="dlg-course-edit" data-action="{{ url_for('main.course_edit', cid=c['id']) }}"
+          data-code="{{ c['code'] }}" data-name="{{ c['name'] }}" data-credits="{{ c['credits'] }}" data-teacher="{{ c['teacher'] }}" data-period="{{ c['period'] }}">{{ icon('edit', 18) }}</button>
+        <button class="icon-btn danger" title="Eliminar" data-open="dlg-confirm" data-action="{{ url_for('main.course_delete', cid=c['id']) }}"
+          data-text="¿Eliminar el curso {{ c['name'] }} y sus matrículas?">{{ icon('trash', 18) }}</button>
+      </span>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="empty"><img src="{{ url_for('static', filename='img/empty.svg') }}" alt="" width="140"><p class="muted">No hay cursos registrados.</p></div>
+  {% endfor %}
+</div>
+
+{% if g.user['role'] == 'admin' %}
+{% macro course_fields(prefix) %}
+  <div class="form-grid">
+    <label class="field"><span>Código</span><input name="code" id="{{ prefix }}-code" required maxlength="20"></label>
+    <label class="field"><span>Créditos</span><input name="credits" id="{{ prefix }}-credits" type="number" min="1" max="10" value="3" required></label>
+    <label class="field full"><span>Nombre del curso</span><input name="name" id="{{ prefix }}-name" required maxlength="120"></label>
+    <label class="field"><span>Docente</span><input name="teacher" id="{{ prefix }}-teacher" required maxlength="80"></label>
+    <label class="field"><span>Periodo</span><input name="period" id="{{ prefix }}-period" value="2026-II" required maxlength="10"></label>
+  </div>
+{% endmacro %}
+<dialog id="dlg-course-new" class="dialog"><form method="post" action="{{ url_for('main.course_new') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <header><h3>{{ icon('plus', 20) }} Nuevo curso</h3><button type="button" class="icon-btn" data-close>{{ icon('x', 18) }}</button></header>
+  {{ course_fields('cnew') }}
+  <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary">{{ icon('save', 18) }} Guardar</button></footer>
+</form></dialog>
+<dialog id="dlg-course-edit" class="dialog"><form method="post" action="">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <header><h3>{{ icon('edit', 20) }} Editar curso</h3><button type="button" class="icon-btn" data-close>{{ icon('x', 18) }}</button></header>
+  {{ course_fields('edit') }}
+  <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary">{{ icon('save', 18) }} Actualizar</button></footer>
+</form></dialog>
+{% include "_confirm.html" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ course['name'] }}{% endblock %}
+{% block heading %}<h1>Acta de notas</h1><small>{{ course['code'] }} · {{ course['period'] }}</small>{% endblock %}
+{% block content %}
+<div class="toolbar no-print reveal">
+  <a class="btn btn-ghost" href="{{ url_for('main.courses') }}">{{ icon('back', 18) }} Volver</a>
+  <span>
+  {% if g.user['role'] == 'admin' and available %}
+  <button class="btn btn-soft" data-open="dlg-enroll">{{ icon('plus', 18) }} Matricular estudiante</button>
+  {% endif %}
+  <button class="btn btn-primary" onclick="window.print()">{{ icon('printer', 18) }} Imprimir acta</button></span>
+</div>
+<article class="card profile reveal" style="--d:60ms">
+  <span class="course-ico big">{{ icon('book', 34) }}</span>
+  <div class="profile-info"><h2>{{ course['name'] }}</h2><p class="muted">{{ icon('user', 14) }} {{ course['teacher'] }} · {{ course['credits'] }} créditos</p></div>
+  <div class="profile-stats">
+    <div><small>Matriculados</small><strong>{{ rows|length }}</strong></div>
+    <div><small>Promedio del curso</small><strong>{{ '%.1f'|format(course_avg) if course_avg is not none else '—' }}</strong></div>
+  </div>
+</article>
+<div class="card table-card reveal" style="--d:140ms">
+  <div class="table-scroll">
+  <table class="table grades-table">
+    <thead><tr><th>Estudiante</th><th>Nota 1</th><th>Nota 2</th><th>Nota 3</th><th>Promedio</th><th>Estado</th><th class="right no-print">Acciones</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a class="person" href="{{ url_for('main.student_detail', sid=r['student_id']) }}">
+          <span class="avatar" data-name="{{ r['first_name'] }} {{ r['last_name'] }}">{{ r['first_name'][0] }}</span>
+          <span><strong>{{ r['first_name'] }} {{ r['last_name'] }}</strong><small>{{ r['student_code'] }}</small></span></a>
+          <form method="post" action="{{ url_for('main.save_grades', eid=r['id']) }}" id="gf-{{ r['id'] }}" class="hidden-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          </form></td>
+        {% for k in ('nota1','nota2','nota3') %}
+        <td class="grade-cell">
+          <input class="grade-input" form="gf-{{ r['id'] }}" name="{{ k }}" inputmode="decimal" pattern="(\d{1,2}([.,]\d)?)?" maxlength="4"
+                 value="{{ '%.1f'|format(r[k]) if r[k] is not none else '' }}" placeholder="—" aria-label="{{ k }}">
+        </td>
+        {% endfor %}
+        <td><b class="grade">{{ '%.1f'|format(r['promedio']) if r['promedio'] is not none else '—' }}</b></td>
+        <td><span class="badge {{ {'Aprobado':'ok','Desaprobado':'bad','En curso':'run'}[r['estado']] }}">{{ r['estado'] }}</span></td>
+        <td class="right actions no-print">
+          <button class="icon-btn ok" title="Guardar notas" form="gf-{{ r['id'] }}">{{ icon('save', 18) }}</button>
+          {% if g.user['role'] == 'admin' %}
+          <button class="icon-btn danger" type="button" title="Anular matrícula" data-open="dlg-confirm"
+            data-action="{{ url_for('main.enrollment_delete', eid=r['id']) }}"
+            data-text="¿Anular la matrícula de {{ r['first_name'] }} {{ r['last_name'] }}?">{{ icon('trash', 18) }}</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7"><div class="empty"><img src="{{ url_for('static', filename='img/empty.svg') }}" alt="" width="140"><p class="muted">Aún no hay estudiantes matriculados.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="muted note">Escala vigesimal (0–20). Se aprueba con promedio ≥ 11.0. El estado “En curso” indica notas pendientes.</p>
+
+{% if g.user['role'] == 'admin' %}
+<dialog id="dlg-enroll" class="dialog small"><form method="post" action="{{ url_for('main.enroll', cid=course['id']) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <header><h3>{{ icon('plus', 20) }} Matricular estudiante</h3><button type="button" class="icon-btn" data-close>{{ icon('x', 18) }}</button></header>
+  <label class="field"><span>Estudiante</span>
+    <select name="student_id" required>{% for s in available %}<option value="{{ s['id'] }}">{{ s['last_name'] }}, {{ s['first_name'] }} ({{ s['code'] }})</option>{% endfor %}</select></label>
+  <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary">Matricular</button></footer>
+</form></dialog>
+{% include "_confirm.html" %}
+{% endif %}
+{% endblock %}

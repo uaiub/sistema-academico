@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Panel{% endblock %}
+{% block heading %}<h1>Panel general</h1><small>Resumen académico del periodo 2026-II</small>{% endblock %}
+{% block content %}
+{% set sc = stats.status_counts %}
+{% set total_closed = sc['Aprobado'] + sc['Desaprobado'] + sc['En curso'] %}
+<div class="kpis">
+  <article class="kpi reveal" style="--d:0ms"><span class="kpi-ico c1">{{ icon('users', 24) }}</span>
+    <div><small>Estudiantes</small><strong class="count" data-to="{{ stats.students }}">0</strong></div></article>
+  <article class="kpi reveal" style="--d:80ms"><span class="kpi-ico c2">{{ icon('book', 24) }}</span>
+    <div><small>Cursos</small><strong class="count" data-to="{{ stats.courses }}">0</strong></div></article>
+  <article class="kpi reveal" style="--d:160ms"><span class="kpi-ico c3">{{ icon('cap', 24) }}</span>
+    <div><small>Matrículas</small><strong class="count" data-to="{{ stats.enrollments }}">0</strong></div></article>
+  <article class="kpi reveal" style="--d:240ms"><span class="kpi-ico c4">{{ icon('award', 24) }}</span>
+    <div><small>Promedio general</small><strong class="count" data-to="{{ stats.average }}" data-decimals="1">0</strong></div></article>
+</div>
+
+<div class="grid-2">
+  <article class="card reveal" style="--d:120ms">
+    <div class="card-head"><h3>{{ icon('activity', 20) }} Promedio por curso</h3><small>Escala 0 – 20</small></div>
+    <div class="bars">
+      {% for c in stats.per_course %}
+      <div class="bar-row">
+        <span class="bar-label" title="{{ c.name }}">{{ c.code }}</span>
+        <div class="bar-track"><div class="bar-fill {{ 'ok' if c.average >= 11 else 'warn' }}" data-w="{{ (c.average / 20 * 100)|round(1) }}"></div></div>
+        <b>{{ '%.1f'|format(c.average) }}</b>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card reveal" style="--d:200ms">
+    <div class="card-head"><h3>{{ icon('trend', 20) }} Rendimiento</h3><small>Tasa de aprobación {{ stats.approval_rate }}%</small></div>
+    <div class="donut-wrap">
+      {% set r = 52 %}{% set circ = 2 * 3.14159265 * r %}
+      <svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribución de estados">
+        <circle cx="70" cy="70" r="{{ r }}" class="donut-bg"/>
+        {% set ns = namespace(offset=0) %}
+        {% for label, cls in (('Aprobado','seg-ok'),('Desaprobado','seg-bad'),('En curso','seg-run')) %}
+          {% set frac = (sc[label] / total_closed) if total_closed else 0 %}
+          <circle cx="70" cy="70" r="{{ r }}" class="donut-seg {{ cls }}" transform="rotate(-90 70 70)"
+                  stroke-dasharray="0 {{ circ|round(2) }}" data-dash="{{ (frac * circ)|round(2) }} {{ ((1 - frac) * circ)|round(2) }}"
+                  stroke-dashoffset="{{ (-ns.offset)|round(2) }}"/>
+          {% set ns.offset = ns.offset + frac * circ %}
+        {% endfor %}
+        <text x="70" y="66" text-anchor="middle" class="donut-num">{{ stats.approval_rate }}%</text>
+        <text x="70" y="84" text-anchor="middle" class="donut-sub">aprobados</text>
+      </svg>
+      <ul class="legend">
+        <li><i class="sw seg-ok"></i> Aprobados <b>{{ sc['Aprobado'] }}</b></li>
+        <li><i class="sw seg-bad"></i> Desaprobados <b>{{ sc['Desaprobado'] }}</b></li>
+        <li><i class="sw seg-run"></i> En curso <b>{{ sc['En curso'] }}</b></li>
+      </ul>
+    </div>
+  </article>
+</div>
+
+<div class="grid-2">
+  <article class="card reveal" style="--d:100ms">
+    <div class="card-head"><h3>{{ icon('award', 20) }} Cuadro de mérito</h3><small>Top 5 por promedio</small></div>
+    <ol class="rank">
+      {% for s in stats.top_students %}
+      <li><span class="medal m{{ loop.index }}">{{ loop.index }}</span>
+        <a href="{{ url_for('main.student_detail', sid=s.id) }}"><strong>{{ s.name }}</strong><small>{{ s.career }}</small></a>
+        <b class="grade">{{ '%.1f'|format(s.average) }}</b></li>
+      {% else %}<li class="muted">Aún no hay notas registradas.</li>{% endfor %}
+    </ol>
+  </article>
+  <article class="card reveal" style="--d:180ms">
+    <div class="card-head"><h3>{{ icon('users', 20) }} Últimos registrados</h3><a class="link" href="{{ url_for('main.students') }}">Ver todos</a></div>
+    <ul class="mini-list">
+      {% for s in recent %}
+      <li><span class="avatar" data-name="{{ s['first_name'] }} {{ s['last_name'] }}">{{ s['first_name'][0] }}</span>
+        <a href="{{ url_for('main.student_detail', sid=s['id']) }}"><strong>{{ s['first_name'] }} {{ s['last_name'] }}</strong><small>{{ s['code'] }} · {{ s['career'] }}</small></a></li>
+      {% else %}<li class="muted">Sin estudiantes aún.</li>{% endfor %}
+    </ul>
+  </article>
+</div>
+{% endblock %}

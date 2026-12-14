@@ -1,0 +1,27 @@
+# Equivalente para GitLab CI/CD (usa este archivo si tu repositorio está en GitLab)
+stages: [test, build]
+
+default:
+  image: python:3.12-slim
+
+test:
+  stage: test
+  script:
+    - pip install -r requirements-dev.txt
+    - flake8 app tests wsgi.py
+    - pytest -v --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+
+docker-build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t sistema-academico:$CI_COMMIT_SHORT_SHA .
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"

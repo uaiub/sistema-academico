@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Estudiantes{% endblock %}
+{% block heading %}<h1>Estudiantes</h1><small>{{ students|length }} registro(s)</small>{% endblock %}
+{% block content %}
+<div class="toolbar reveal">
+  <form class="search" method="get">
+    {{ icon('search', 18) }}
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar por código, nombre o carrera…" aria-label="Buscar">
+  </form>
+  {% if g.user['role'] == 'admin' %}
+  <button class="btn btn-primary" data-open="dlg-student-new">{{ icon('plus', 18) }} Nuevo estudiante</button>
+  {% endif %}
+</div>
+
+<div class="card table-card reveal" style="--d:80ms">
+  <div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>Estudiante</th><th>Código</th><th>Carrera</th><th>Cursos</th><th class="right">Acciones</th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><a class="person" href="{{ url_for('main.student_detail', sid=s['id']) }}">
+          <span class="avatar" data-name="{{ s['first_name'] }} {{ s['last_name'] }}">{{ s['first_name'][0] }}</span>
+          <span><strong>{{ s['first_name'] }} {{ s['last_name'] }}</strong><small>{{ s['email'] }}</small></span></a></td>
+        <td><code>{{ s['code'] }}</code></td>
+        <td>{{ s['career'] }}</td>
+        <td><span class="pill">{{ s['n_courses'] }}</span></td>
+        <td class="right actions">
+          <a class="icon-btn" title="Ver boletín" href="{{ url_for('main.student_detail', sid=s['id']) }}">{{ icon('eye', 18) }}</a>
+          {% if g.user['role'] == 'admin' %}
+          <button class="icon-btn" title="Editar" data-open="dlg-student-edit"
+            data-action="{{ url_for('main.student_edit', sid=s['id']) }}"
+            data-code="{{ s['code'] }}" data-first_name="{{ s['first_name'] }}" data-last_name="{{ s['last_name'] }}"
+            data-email="{{ s['email'] }}" data-career="{{ s['career'] }}">{{ icon('edit', 18) }}</button>
+          <button class="icon-btn danger" title="Eliminar" data-open="dlg-confirm"
+            data-action="{{ url_for('main.student_delete', sid=s['id']) }}"
+            data-text="¿Eliminar a {{ s['first_name'] }} {{ s['last_name'] }} y todas sus matrículas?">{{ icon('trash', 18) }}</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty"><img src="{{ url_for('static', filename='img/empty.svg') }}" alt="" width="140"><p class="muted">No se encontraron estudiantes.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if g.user['role'] == 'admin' %}
+{% macro student_fields(prefix) %}
+  <div class="form-grid">
+    <label class="field"><span>Código</span><input name="code" id="{{ prefix }}-code" required maxlength="20"></label>
+    <label class="field"><span>Carrera</span>
+      <select name="career" id="{{ prefix }}-career" required>{% for c in careers %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Nombres</span><input name="first_name" id="{{ prefix }}-first_name" required maxlength="60"></label>
+    <label class="field"><span>Apellidos</span><input name="last_name" id="{{ prefix }}-last_name" required maxlength="80"></label>
+    <label class="field full"><span>Correo electrónico</span><input name="email" id="{{ prefix }}-email" type="email" required maxlength="120"></label>
+  </div>
+{% endmacro %}
+<dialog id="dlg-student-new" class="dialog">
+  <form method="post" action="{{ url_for('main.student_new') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <header><h3>{{ icon('plus', 20) }} Nuevo estudiante</h3><button type="button" class="icon-btn" data-close>{{ icon('x', 18) }}</button></header>
+    {{ student_fields('new') }}
+    <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary">{{ icon('save', 18) }} Guardar</button></footer>
+  </form>
+</dialog>
+<dialog id="dlg-student-edit" class="dialog">
+  <form method="post" action="">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <header><h3>{{ icon('edit', 20) }} Editar estudiante</h3><button type="button" class="icon-btn" data-close>{{ icon('x', 18) }}</button></header>
+    {{ student_fields('edit') }}
+    <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary">{{ icon('save', 18) }} Actualizar</button></footer>
+  </form>
+</dialog>
+{% include "_confirm.html" %}
+{% endif %}
+{% endblock %}

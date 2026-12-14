@@ -1,0 +1,9 @@
+{% from "_icons.html" import icon %}
+<dialog id="dlg-confirm" class="dialog small">
+  <form method="post" action="">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <header><h3>{{ icon('trash', 20) }} Confirmar acción</h3></header>
+    <p id="confirm-text" class="confirm-text">¿Seguro?</p>
+    <footer><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-danger">Sí, continuar</button></footer>
+  </form>
+</dialog>

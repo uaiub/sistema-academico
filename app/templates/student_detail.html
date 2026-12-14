@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ student['first_name'] }} {{ student['last_name'] }}{% endblock %}
+{% block heading %}<h1>Boletín de notas</h1><small>{{ student['code'] }}</small>{% endblock %}
+{% block content %}
+<div class="toolbar no-print reveal">
+  <a class="btn btn-ghost" href="{{ url_for('main.students') }}">{{ icon('back', 18) }} Volver</a>
+  <button class="btn btn-primary" onclick="window.print()">{{ icon('printer', 18) }} Imprimir boletín</button>
+</div>
+<article class="card profile reveal" style="--d:60ms">
+  <span class="avatar xl" data-name="{{ student['first_name'] }} {{ student['last_name'] }}">{{ student['first_name'][0] }}</span>
+  <div class="profile-info">
+    <h2>{{ student['first_name'] }} {{ student['last_name'] }}</h2>
+    <p class="muted">{{ student['career'] }} · {{ icon('mail', 14) }} {{ student['email'] }}</p>
+  </div>
+  <div class="profile-stats">
+    <div><small>Promedio ponderado</small><strong>{{ '%.1f'|format(overall) if overall is not none else '—' }}</strong></div>
+    <div><small>Créditos aprobados</small><strong>{{ credits }}</strong></div>
+    <div><small>Cursos</small><strong>{{ rows|length }}</strong></div>
+  </div>
+</article>
+<div class="card table-card reveal" style="--d:140ms">
+  <div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>Curso</th><th>Docente</th><th>Cr.</th><th>N1</th><th>N2</th><th>N3</th><th>Promedio</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('main.course_detail', cid=r['course_id']) }}"><strong>{{ r['course_name'] }}</strong><small>{{ r['course_code'] }}</small></a></td>
+        <td>{{ r['teacher'] }}</td><td>{{ r['credits'] }}</td>
+        <td>{{ '%.1f'|format(r['nota1']) if r['nota1'] is not none else '—' }}</td>
+        <td>{{ '%.1f'|format(r['nota2']) if r['nota2'] is not none else '—' }}</td>
+        <td>{{ '%.1f'|format(r['nota3']) if r['nota3'] is not none else '—' }}</td>
+        <td><b class="grade">{{ '%.1f'|format(r['promedio']) if r['promedio'] is not none else '—' }}</b></td>
+        <td><span class="badge {{ {'Aprobado':'ok','Desaprobado':'bad','En curso':'run'}[r['estado']] }}">{{ r['estado'] }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8"><div class="empty"><img src="{{ url_for('static', filename='img/empty.svg') }}" alt="" width="140"><p class="muted">Sin matrículas registradas.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}
